@@ -167,9 +167,9 @@ function aggregateMultichain(address, chains) {
     tierLabel: tier.tierLabel,
     activeChains: activeChains.map((payload) => payload.chain),
     configuredChains: {
-      ethereum: Boolean(process.env.ETHERSCAN_API_KEY && process.env.ALCHEMY_SEPOLIA_URL),
-      polygon: Boolean(process.env.POLYGONSCAN_API_KEY && process.env.ALCHEMY_POLYGON_URL),
-      base: Boolean(process.env.BASESCAN_API_KEY && process.env.ALCHEMY_BASE_URL)
+      ethereum: Boolean(process.env.ETHERSCAN_API_KEY),
+      polygon: Boolean(process.env.ETHERSCAN_API_KEY),
+      base: Boolean(process.env.ETHERSCAN_API_KEY)
     },
     chains: payloads
   };

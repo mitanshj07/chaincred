@@ -1,6 +1,11 @@
 const axios = require("axios");
-const { JsonRpcProvider, formatEther, isAddress } = require("ethers");
+const { formatEther, isAddress } = require("ethers");
 const { get, set } = require("./cache");
+
+const ETHERSCAN_V2_URL = process.env.ETHERSCAN_API_URL || "https://api.etherscan.io/v2/api";
+const ETHERSCAN_MIN_INTERVAL_MS = Number(process.env.ETHERSCAN_MIN_INTERVAL_MS || 350);
+let etherscanGate = Promise.resolve();
+let lastEtherscanRequestAt = 0;
 
 const KNOWN_SEPOLIA_PROTOCOLS = new Map([
   ["0x6ff5693b99212da76ad316178a184ab56d299b43", "Uniswap Universal Router"],
@@ -11,23 +16,23 @@ const KNOWN_SEPOLIA_PROTOCOLS = new Map([
 
 const chainConfig = {
   ethereum: {
-    etherscanUrl: process.env.ETHERSCAN_API_URL || "https://api.etherscan.io/v2/api",
+    etherscanUrl: ETHERSCAN_V2_URL,
     chainId: process.env.ETHERSCAN_CHAIN_ID || "11155111",
     apiKey: process.env.ETHERSCAN_API_KEY,
     alchemyUrl: process.env.ALCHEMY_SEPOLIA_URL,
     nativeSymbol: "ETH"
   },
   polygon: {
-    etherscanUrl: "https://api.polygonscan.com/api",
-    chainId: "80001",
-    apiKey: process.env.POLYGONSCAN_API_KEY,
+    etherscanUrl: ETHERSCAN_V2_URL,
+    chainId: process.env.POLYGON_CHAIN_ID || "80002",
+    apiKey: process.env.ETHERSCAN_API_KEY,
     alchemyUrl: process.env.ALCHEMY_POLYGON_URL,
     nativeSymbol: "MATIC"
   },
   base: {
-    etherscanUrl: "https://api.basescan.org/api",
-    chainId: "84532",
-    apiKey: process.env.BASESCAN_API_KEY,
+    etherscanUrl: ETHERSCAN_V2_URL,
+    chainId: process.env.BASE_CHAIN_ID || "84532",
+    apiKey: process.env.ETHERSCAN_API_KEY,
     alchemyUrl: process.env.ALCHEMY_BASE_URL,
     nativeSymbol: "ETH"
   }
@@ -58,8 +63,22 @@ async function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function etherscanRequest(config, params, retry = true) {
-  if (!config.apiKey) return [];
+async function waitForEtherscanSlot() {
+  const previous = etherscanGate;
+  let release;
+  etherscanGate = new Promise((resolve) => {
+    release = resolve;
+  });
+
+  await previous.catch(() => {});
+  const waitMs = Math.max(0, ETHERSCAN_MIN_INTERVAL_MS - (Date.now() - lastEtherscanRequestAt));
+  if (waitMs) await sleep(waitMs);
+  lastEtherscanRequestAt = Date.now();
+  release();
+}
+
+async function etherscanRequest(config, params, fallback = [], retry = true) {
+  if (!config.apiKey) return fallback;
 
   const query = {
     ...params,
@@ -70,6 +89,7 @@ async function etherscanRequest(config, params, retry = true) {
     query.chainid = config.chainId;
   }
 
+  await waitForEtherscanSlot();
   const response = await axios.get(config.etherscanUrl, {
     params: query,
     timeout: 12000
@@ -79,28 +99,39 @@ async function etherscanRequest(config, params, retry = true) {
   if (payload.status === "1" && Array.isArray(payload.result)) {
     return payload.result;
   }
+  if (payload.status === "1" && typeof payload.result === "string") {
+    return payload.result;
+  }
 
   const message = String(payload.message || payload.result || "");
   if (retry && /rate|limit|notok|busy/i.test(message)) {
     await sleep(1000);
-    return etherscanRequest(config, params, false);
+    return etherscanRequest(config, params, fallback, false);
   }
 
-  if (/No transactions found/i.test(message)) {
-    return [];
+  if (/No transactions found|No records found/i.test(message)) {
+    return fallback;
   }
 
   throw new Error(`${params.action} failed: ${message || "unknown error"}`);
 }
 
-async function rpcCall(config, fallback, fn) {
-  if (!config.alchemyUrl) return fallback;
+async function etherscanBalance(config, address) {
   try {
-    const provider = new JsonRpcProvider(config.alchemyUrl);
-    return await fn(provider);
+    const balanceWei = await etherscanRequest(
+      config,
+      {
+        module: "account",
+        action: "balance",
+        address,
+        tag: "latest"
+      },
+      "0"
+    );
+    return Number(formatEther(balanceWei || "0"));
   } catch (error) {
-    console.warn(`[Fetcher] ${config.nativeSymbol} RPC call failed:`, error.message);
-    return fallback;
+    console.warn(`[Fetcher] ${config.nativeSymbol} balance fetch failed:`, error.message);
+    return 0;
   }
 }
 
@@ -263,7 +294,7 @@ async function loadWalletDataForChain(address, chain = "ethereum") {
         console.warn(`[Fetcher] ${chain} token transfer fetch failed:`, error.message);
         return [];
       }),
-      rpcCall(config, 0, async (provider) => Number(formatEther(await provider.getBalance(address)))),
+      etherscanBalance(config, address),
       getAssetCounts(config, address)
     ]);
 
