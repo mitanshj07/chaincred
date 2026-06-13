@@ -1,0 +1,30 @@
+{
+  "name": "chaincred",
+  "version": "0.1.0",
+  "private": true,
+  "description": "On-chain reputation DNA protocol for Ethereum wallets.",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "deploy": "hardhat run scripts/deploy.js --network sepolia",
+    "set-base-uri": "hardhat run scripts/setBaseURI.js --network sepolia",
+    "verify": "hardhat run scripts/verify.js --network sepolia",
+    "node": "hardhat node",
+    "api": "node api/index.js"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.3.0",
+    "alchemy-sdk": "^3.6.5",
+    "axios": "^1.6.7",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.1",
+    "ethers": "^6.16.0",
+    "express": "^4.18.2",
+    "groq-sdk": "^1.2.1",
+    "resend": "^6.12.4"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^4.0.0",
+    "hardhat": "^2.19.4"
+  }
+}

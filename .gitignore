@@ -1,0 +1,14 @@
+node_modules/
+frontend/node_modules/
+.env
+api/.env
+frontend/.env.local
+artifacts/
+cache/
+coverage/
+typechain-types/
+.next/
+dist/
+test-dna.svg
+*.log
+.DS_Store

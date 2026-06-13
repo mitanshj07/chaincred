@@ -1,0 +1,26 @@
+{
+  "name": "chaincred-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@vercel/og": "^0.11.1",
+    "autoprefixer": "^10.4.17",
+    "chart.js": "^4.5.1",
+    "ethereum-blockies-base64": "^1.0.2",
+    "ethers": "^6.10.0",
+    "lucide-react": "^0.468.0",
+    "next": "^16.2.9",
+    "next-pwa": "^5.6.0",
+    "postcss": "^8.4.35",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.2.1",
+    "react-chartjs-2": "^5.3.1",
+    "react-dom": "^19.2.1",
+    "tailwindcss": "^3.4.1"
+  }
+}
