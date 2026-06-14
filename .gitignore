@@ -12,3 +12,4 @@ dist/
 test-dna.svg
 *.log
 .DS_Store
+.vercel
