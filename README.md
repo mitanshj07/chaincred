@@ -1,35 +1,65 @@
-# CHAINCRED
+# ChainCred
 
-On-chain reputation DNA for Ethereum wallets.
+**On-chain reputation DNA for Ethereum wallets.**
 
-ChainCred reads a wallet's Sepolia activity, scores it across DeFi, builder, DAO, holder, and longevity dimensions, then renders a deterministic generative SVG DNA fingerprint. The fingerprint can be minted as a soulbound ERC-721 reputation NFT.
+ChainCred turns wallet activity into a visual, shareable reputation profile. It scores any wallet across DeFi, builder, DAO, holder, and longevity signals, renders a deterministic DNA-style credential, and lets users mint it as a soulbound ERC-721 on Sepolia.
 
-## Live Links
+[Live app](https://chaincred-omega.vercel.app) · [API](https://chaincred-api.vercel.app) · [Verified contract](https://sepolia.etherscan.io/address/0x11168E78cfa3F5a41DE26d1a0Da7005d11DE6E27)
 
-These are filled after deployment:
+## Why It Stands Out
+
+- **Instant wallet reputation** from public on-chain history
+- **Generative DNA visual** unique to each address
+- **Soulbound NFT minting** for non-transferable reputation proof
+- **AI reputation summaries** powered by Groq
+- **Multi-chain scoring** via Etherscan API v2 for Ethereum, Polygon, and Base testnets
+- **Comparison mode** with overlaid radar charts and score deltas
+- **Embeddable badges and widgets** for profiles, portfolios, and hackathon demos
+- **OG share cards** for polished social sharing
+- **Milestone alerts** through a Vercel cron + Resend notification path
+
+## Live Demo
 
 | Surface | URL |
 | --- | --- |
-| Frontend | `https://chaincred-omega.vercel.app` |
-| API | `https://chaincred-api.vercel.app` |
-| Contract | `https://sepolia.etherscan.io/address/0x11168E78cfa3F5a41DE26d1a0Da7005d11DE6E27` |
+| App | https://chaincred-omega.vercel.app |
+| Example profile | https://chaincred-omega.vercel.app/0xF2838E9976FEd502dfe2B247aa398F1628d8fB41 |
+| Wallet compare | https://chaincred-omega.vercel.app/compare/0xF2838E9976FEd502dfe2B247aa398F1628d8fB41/0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045 |
+| Badge SVG | https://chaincred-omega.vercel.app/api/badge/0xF2838E9976FEd502dfe2B247aa398F1628d8fB41 |
+| API health | https://chaincred-api.vercel.app/health |
+| Contract | https://sepolia.etherscan.io/address/0x11168E78cfa3F5a41DE26d1a0Da7005d11DE6E27 |
 
-## How It Works
+## Product Flow
 
-1. Fetch wallet history from Etherscan and Alchemy.
-2. Compute five deterministic reputation dimensions.
-3. Generate a wallet-unique SVG DNA strand.
-4. Mint the result as a non-transferable ERC-721 on Sepolia.
+1. User enters an address or ENS name.
+2. API fetches wallet activity through Etherscan v2 and optional Alchemy asset data.
+3. ChainCred computes five reputation dimensions plus an overall tier.
+4. The frontend renders a DNA credential, radar chart, heatmap, AI summary, and embed tools.
+5. User can mint a soulbound ChainCred NFT on Sepolia.
 
 ## Tech Stack
 
 | Layer | Stack |
 | --- | --- |
 | Smart contracts | Solidity, Hardhat, OpenZeppelin ERC-721 |
-| API | Express, ethers v6, Alchemy SDK, Etherscan API |
-| Frontend | Next.js, Tailwind CSS, Chart.js |
-| Storage | API metadata endpoint with optional Pinata IPFS upload |
-| Network | Sepolia testnet |
+| API | Express, ethers v6, Etherscan API v2, Pinata, Groq, Resend |
+| Frontend | Next.js, Tailwind CSS, Chart.js, lucide-react |
+| Storage | Pinata IPFS for pinned metadata/images plus live API metadata |
+| Network | Sepolia, Polygon Amoy, Base Sepolia |
+| Deploy | Vercel API + Vercel frontend |
+
+## API Highlights
+
+```bash
+GET /api/score/:address
+GET /api/multiscore/:address
+GET /api/summary/:address
+GET /api/dna/:address
+GET /api/metadata/:addressOrToken
+POST /api/mint
+POST /api/watch
+GET /api/cron/rescore
+```
 
 ## Local Setup
 
@@ -40,7 +70,7 @@ cp .env.example .env
 cp frontend/.env.example frontend/.env.local
 ```
 
-Fill `.env` with:
+Fill `.env` with your own keys:
 
 ```bash
 ALCHEMY_API_KEY=
@@ -51,27 +81,24 @@ UPDATER_PRIVATE_KEY=
 CONTRACT_ADDRESS=
 PINATA_API_KEY=
 PINATA_SECRET_KEY=
-PORT=3001
+GROQ_API_KEY=
+RESEND_API_KEY=
+EMAIL_FROM=
 PUBLIC_API_URL=http://localhost:3001
 PUBLIC_APP_URL=http://localhost:3000
 ```
 
-Run the contract checks:
+Run checks:
 
 ```bash
 npm run compile
 npm test
 ```
 
-Run the API:
+Run locally:
 
 ```bash
 npm run api
-```
-
-Run the frontend:
-
-```bash
 cd frontend
 npm run dev
 ```
@@ -80,35 +107,21 @@ Open `http://localhost:3000`.
 
 ## Deployment
 
-Deploy the contract:
+API and frontend are deployed on Vercel. Required production environment variables are listed in `.env.example` and `frontend/.env.example`.
 
-```bash
-npm run deploy
-```
-
-Deploy the API to Render using:
-
-```bash
-npm install
-node api/index.js
-```
-
-Deploy the frontend to Vercel from `frontend/` with:
-
-```bash
-NEXT_PUBLIC_CONTRACT_ADDRESS=<contract>
-NEXT_PUBLIC_API_URL=https://chaincred-api.vercel.app
-NEXT_PUBLIC_CHAIN_ID=11155111
-```
-
-After Render is live, update the contract metadata base URI:
+After contract deployment, set metadata base URI:
 
 ```bash
 BASE_TOKEN_URI=https://chaincred-api.vercel.app/api/metadata/ npm run set-base-uri
 ```
 
-## Screenshots
+## Security Notes
 
-Add landing, profile, DNA SVG, and mint flow screenshots after the first live deployment.
+- Never commit `.env`, private keys, or provider secrets.
+- Rotate any key that has been pasted into chat or logs.
+- Use a dedicated deployer/updater wallet for testnet minting.
+- For persistent production alerts, replace the in-memory watch map with Redis, Postgres, Supabase, or Vercel KV.
 
-Built for ETH DevCon 2025 - Mumbai.
+## Built For
+
+ETH DevCon 2025 - Mumbai.
